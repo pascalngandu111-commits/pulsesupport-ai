@@ -2,6 +2,7 @@ import { addFaq, getKnowledgeBase } from "@/lib/store";
 import { faqInputSchema } from "@/lib/validation";
 
 export const dynamic = "force-dynamic";
+export const revalidate = 0;
 
 export async function GET() {
   try {

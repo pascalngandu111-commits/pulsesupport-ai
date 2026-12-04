@@ -95,7 +95,7 @@ export function AdminDashboard({ initialQueue }: { initialQueue: Queue | null })
 
   return (
     <>
-      <Header admin mode={queueError ? null : (queue?.mode ?? null)} />
+      <Header admin />
       <main className="frame">
         <section className="page-intro">
           <div className="intro-icon"><LayoutDashboard size={18} /></div>

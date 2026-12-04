@@ -1,8 +1,34 @@
+"use client";
+
 import Link from "next/link";
 import { Activity, ArrowUpRight, CircleHelp, LayoutDashboard, ShieldCheck } from "lucide-react";
-import type { DataMode } from "@/lib/types";
+import { useEffect, useState } from "react";
+import type { DatabaseHealth } from "@/lib/types";
 
-export function Header({ mode, admin = false }: { mode: DataMode | null; admin?: boolean }) {
+export function Header({ admin = false }: { admin?: boolean }) {
+  const [health, setHealth] = useState<DatabaseHealth | null>(null);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    async function checkHealth() {
+      try {
+        const response = await fetch("/api/health", { cache: "no-store", signal: controller.signal });
+        const result = await response.json();
+        if (result?.connected === true || (result?.connected === false && typeof result.reason === "string")) {
+          setHealth(result);
+        } else {
+          throw new Error();
+        }
+      } catch {
+        if (!controller.signal.aborted) {
+          setHealth({ connected: false, reason: "Could not read the database health endpoint" });
+        }
+      }
+    }
+    void checkHealth();
+    return () => controller.abort();
+  }, []);
+
   return (
     <header className="site-header">
       <div className="frame header-inner">
@@ -11,12 +37,14 @@ export function Header({ mode, admin = false }: { mode: DataMode | null; admin?:
           <span>PulseSupport <span className="brand-ai">AI</span></span>
         </Link>
         <nav className="header-actions" aria-label="Main navigation">
-          <span className={`connection ${mode ?? "offline"}`} title={
-            mode === "supabase" ? "Connected to the Supabase database" :
-              mode === "demo" ? "Using local demo storage" : "Could not reach the database"
-          }>
-            <span />{mode === "supabase" ? "Database connected" : mode === "demo" ? "Demo mode" : "Database unavailable"}
-          </span>
+          <div role="status">
+            <span className={`connection ${health?.connected ? "supabase" : health ? "offline" : ""}`}
+              title={health?.connected === false ? health.reason : undefined}>
+              <span aria-hidden="true" />
+              {health ? (health.connected ? "Database connected" : "Database unavailable") : "Checking database…"}
+            </span>
+            {health?.connected === false && <span className="sr-only">{health.reason}</span>}
+          </div>
           <Link href={admin ? "/" : "/admin"} className="button button-secondary nav-link">
             {admin ? <CircleHelp size={16} /> : <LayoutDashboard size={16} />}
             <span>{admin ? "Support Portal" : "Admin Dashboard"}</span>

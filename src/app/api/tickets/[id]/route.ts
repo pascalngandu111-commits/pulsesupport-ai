@@ -2,6 +2,9 @@ import { z } from "zod";
 import { updateTicket } from "@/lib/store";
 import { ticketStatusSchema } from "@/lib/validation";
 
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
+
 export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const id = z.uuid().safeParse((await params).id);
   const input = ticketStatusSchema.safeParse(await request.json().catch(() => null));

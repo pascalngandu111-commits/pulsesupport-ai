@@ -6,7 +6,7 @@ import {
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
-import { faqCategories, type ChatResult, type DataMode, type Faq } from "@/lib/types";
+import { faqCategories, type ChatResult, type Faq } from "@/lib/types";
 import { chatInputSchema, errorMessage } from "@/lib/validation";
 import { Footer, Header, jsonBody, requestJson } from "./shell";
 
@@ -25,7 +25,7 @@ const categoryIcons = {
 
 type ChatEntry = { id: string; message: string; result?: ChatResult; error?: string };
 
-export function SupportPortal({ faqs, mode }: { faqs: Faq[]; mode: DataMode | null }) {
+export function SupportPortal({ faqs }: { faqs: Faq[] }) {
   const [name, setName] = useState("Chanda Banda");
   const [contact, setContact] = useState("chanda@example.com");
   const [draft, setDraft] = useState("");
@@ -73,7 +73,7 @@ export function SupportPortal({ faqs, mode }: { faqs: Faq[]; mode: DataMode | nu
 
   return (
     <>
-      <Header mode={mode} />
+      <Header />
       <main className="frame">
         <section className="page-intro">
           <div className="intro-icon"><Headphones size={18} /></div>

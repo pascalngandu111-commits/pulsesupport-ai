@@ -42,32 +42,40 @@ alter table public.faqs enable row level security;
 alter table public.chat_logs enable row level security;
 alter table public.tickets enable row level security;
 
-revoke all on public.faqs, public.chat_logs, public.tickets from public, anon, authenticated;
-grant select, insert, update on public.faqs, public.tickets to anon, authenticated;
-grant insert on public.chat_logs to anon, authenticated;
-grant usage on sequence public.support_ticket_number_seq to anon, authenticated;
+-- These grants and policies are for a dedicated demo project with synthetic data.
+grant usage on schema public to anon, authenticated;
+grant select, insert, update, delete on all tables in schema public to anon, authenticated;
+grant usage, select on all sequences in schema public to anon, authenticated;
 
-drop policy if exists faq_read on public.faqs;
-create policy faq_read on public.faqs for select to anon, authenticated using (true);
-drop policy if exists faq_insert on public.faqs;
-create policy faq_insert on public.faqs for insert to anon, authenticated with check (true);
-drop policy if exists faq_update on public.faqs;
-create policy faq_update on public.faqs for update to anon, authenticated using (true) with check (true);
+-- Replace legacy policies on these tables, including restrictive policies
+-- with names that differ across previous schema versions.
+do $$
+declare
+  old_policy record;
+begin
+  for old_policy in
+    select tablename, policyname from pg_catalog.pg_policies
+    where schemaname = 'public' and tablename in ('faqs', 'chat_logs', 'tickets')
+  loop
+    execute format('drop policy if exists %I on public.%I', old_policy.policyname, old_policy.tablename);
+  end loop;
+end;
+$$;
 
-drop policy if exists chat_insert on public.chat_logs;
-create policy chat_insert on public.chat_logs for insert to anon, authenticated with check (true);
+create policy faqs_demo_access on public.faqs
+  for all to anon, authenticated using (true) with check (true);
+create policy chat_logs_demo_access on public.chat_logs
+  for all to anon, authenticated using (true) with check (true);
+create policy tickets_demo_access on public.tickets
+  for all to anon, authenticated using (true) with check (true);
 
-drop policy if exists ticket_read on public.tickets;
-create policy ticket_read on public.tickets for select to anon, authenticated using (true);
-drop policy if exists ticket_insert on public.tickets;
-create policy ticket_insert on public.tickets for insert to anon, authenticated with check (true);
-drop policy if exists ticket_update on public.tickets;
-create policy ticket_update on public.tickets for update to anon, authenticated using (true) with check (true);
+-- Restore the generated ticket number default on existing installations.
+alter table public.tickets alter column ticket_number
+  set default ('TKT-' || nextval('public.support_ticket_number_seq'::regclass)::text);
 
--- The public demo exposes only the aggregate, while chat messages remain private.
 create or replace function public.support_chat_count()
 returns bigint
-language sql stable security definer
+language sql stable security invoker
 set search_path = ''
 as $$ select count(*) from public.chat_logs $$;
 
@@ -128,4 +136,19 @@ insert into public.tickets (id, ticket_number, customer_name, customer_contact, 
   ('20000000-0000-4000-8000-000000000004', 'TKT-1042', 'Luyando Tembo', 'luyando@example.com', 'General Inquiry', 'Normal', 'Resolved', 'Customer asked which activity counts toward a promotion’s rollover.', 'Which games count toward my bonus rollover?', 'Shared the eligible activity and expiry information in the promotion terms.', '2026-01-15T08:50:00Z')
 on conflict do nothing;
 
+-- Advance the sequence past ticket references imported by older installations.
+do $$
+declare
+  max_number bigint;
+begin
+  select max(substring(ticket_number from '^TKT-([0-9]{1,18})$')::bigint)
+    into max_number from public.tickets;
+  if max_number >= (select last_value from public.support_ticket_number_seq) then
+    perform setval('public.support_ticket_number_seq'::regclass, max_number);
+  end if;
+end;
+$$;
+
 commit;
+
+notify pgrst, 'reload schema';

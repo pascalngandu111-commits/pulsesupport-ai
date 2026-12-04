@@ -19,6 +19,7 @@ export type FaqCategory = (typeof faqCategories)[number];
 export type Category = (typeof ticketCategories)[number];
 export type Priority = (typeof priorities)[number];
 export type Status = (typeof statuses)[number];
+export type DatabaseHealth = { connected: true } | { connected: false; reason: string };
 export type DataMode = "supabase" | "demo";
 export type NewFaq = Pick<Faq, "category" | "question" | "answer">;
 

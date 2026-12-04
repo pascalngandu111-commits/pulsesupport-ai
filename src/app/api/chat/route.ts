@@ -3,6 +3,9 @@ import { getKnowledgeBase, recordInteraction } from "@/lib/store";
 import { triageMessage } from "@/lib/triage";
 import { chatInputSchema } from "@/lib/validation";
 
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
+
 export const runtime = "nodejs";
 export const maxDuration = 30;
 
